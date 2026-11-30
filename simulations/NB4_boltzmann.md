@@ -260,6 +260,10 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 ```python
 particles = []
 
+
+num_steps = 100
+
+
 create_uniform_particles(particles)
 for i in range(num_steps):
     take_time_step(particles)
@@ -304,6 +308,8 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 plt.stairs(norm_counts, bins, fill='True')
 plt.show()
+
+print(bins)
 ```
 
 ```{note} stairs vs histogram
@@ -413,7 +419,7 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 # Jouw antwoord
 
 particles = []
-num_bins = 20
+num_bins = 10
 tot_counts = np.zeros(num_bins, dtype=float)
 
 plt.figure()
@@ -430,10 +436,53 @@ for i in range(5000):
         tot_counts += partial_counts
 
 norm_counts = tot_counts / 20
+plt.stairs(norm_counts, bins, fill='True')
+plt.show()
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return a*v*np.exp(-a*v**2/2)
+
+x_waardes = bins[0:len(bins)-1] +0.15
+
+val, cov = curve_fit(maxwell2d, x_waardes, norm_counts)
+
+print(x_waardes)
+print(norm_counts)
+
+v_test = np.linspace(0,3,1000)
+
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.stairs(norm_counts, bins, fill='True')
+plt.plot(v_test, maxwell2d(v_test, *val), 'r-')
+plt.show()
+
+a = val[0]
+m = 1 #Uit de functie van creëren particles
+k = 1.38e-23 #constante van Boltzmann
+T = m/(k*a)
+print("De gevonden temperatuur voor deze simulatie is gelijk aan:", T)
+print("het product van k en T is gelijk aan:", T*k)
 ```
+
+We weten de volgende formule:
+$$
+    \frac{f}{2}kT=\frac{1}{2}m\left<v^2\right>
+$$
+
+f is hier gelijk aan 2 want het is een 2D simulatie. dus
+$$
+    kT = \frac{1}{2}mv^2
+$$
+
+voor deze simulatie geldt $m=1$, $v=1$. Dus er geldt:
+$$
+    kT = \frac{1}{2}
+$$
+
+We zien in de simulatie van hierboven dat het product van k en T gelijk is aan ongeveer 0.54, dus komt het goed overeen met de theorie.
+
 
 ```{exercise}
 :label: ex-boltzmann-4
@@ -452,5 +501,58 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+def create_uniform_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
+    particles.clear()
+    for i in range(int(N/2)):  #We gebruiken N/2 zodat het totaal aantal deeltjes hetzelfde blijft
+        vx = 0
+        vy = np.random.choice([-1,1])*V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2+RADIUS, BOX_SIZE_0/2-RADIUS,2)
+        particles.append(ParticleClass(m=1.0, v=[vx,vy], r = pos, R=RADIUS))
+particles = []
+num_bins = 10
+tot_counts_light = np.zeros(num_bins, dtype=float)
+tot_counts_heavy = np.zeros(num_bins, dtype=float)
+
+def create_heavier_uniform_particles(particles):
+    #Hier maken we de zwaardere deeltjes
+    for i in range(int(N/2)):
+        vx=0
+        vy = np.random.choice([-1,1])*V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2+RADIUS, BOX_SIZE_0/2-RADIUS,2)
+        particles.append(ParticleClass(m=4.0, v=[vx,vy], r = pos, R=RADIUS))
+    
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+
+create_uniform_particles(particles)
+create_heavier_uniform_particles(particles)
+
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        speeds_light = [np.linalg.norm(p.v) for p in particles if p.m ==1]
+        speeds_heavy = [np.linalg.norm(p.v) for p in particles if p.m ==4]
+        partial_counts_light, bins = np.histogram(speeds_light, bins=num_bins, density='True', range=[0,3*V_0])
+        partial_counts_heavy, bins = np.histogram(speeds_heavy, bins=num_bins, density='True', range=[0,3*V_0])
+        tot_counts_light += partial_counts_light
+        tot_counts_heavy += partial_counts_heavy
+
+norm_counts_light = tot_counts_light / 20
+norm_counts_heavy = tot_counts_heavy / 20
+
+plt.stairs(norm_counts_light, bins, fill='True', color="blue", label="light deeltje")
+plt.show()
+
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.stairs(norm_counts_heavy, bins, fill='True', color = "red", label ="zwaar deeltje")
+plt.show()
+
+```
+
+```python
 
 ```
