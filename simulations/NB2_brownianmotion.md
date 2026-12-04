@@ -326,8 +326,6 @@ Voeg aan de simulatie een regel toe die voor elke tijdstap bepaalt wat de totale
 
 ```python tags=["NB2_ex7"]
 # plotten van kinetische energie als functie van tijd
-print(type(particles[0]))
-# print(particles[].kin_energy)
 particles = []
 energy_tot = []
 create_particles(particles)
@@ -916,7 +914,7 @@ x_test = np.arange(0, len(counter_array), 1)
 plt.figure()
 plt.plot(x_test, counter_array, 'r-',label="aantal botsingen")
 plt.xlabel("t")
-plt.ylabel("aantal botsingen")
+plt.ylabel("cumulatief aantal botsingen")
 plt.legend()
 plt.plot()
 ```
@@ -944,8 +942,68 @@ Maar voor een histogram hebben we veel deeltjes nodig.
 
 
 ```python tags=["NB2_brownian_distance_histogram"] editable=true slideshow={"slide_type": ""}
-### YOUR CODE HERE ###
+import matplotlib.pyplot as plt
+# Particles
+particles = []
+N = 361
+BOX_SIZE_0 = 30
+v_0 = 1
+dt = 0.04
 
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+        self.s = 0
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+        self.s += np.linalg.norm(self.v) * DT
+        
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+
+# Aanmaken van deeltjes
+for i in range(N-1):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)        
+    pos = Box_length_0*np.random.uniform(-1,1,2)
+    particles.append(ParticleClass(m=1.0, v=[vx, vy], r = pos, R=.5)) 
+
+#Aanmaken enkel stilstaand deeltje met m=20
+particles.append(ParticleClass(m=20.0, v=[0, 0], r = [0, 0], R=.5))
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles)  
+
+for i in range(100):
+    take_time_step(particles)
+
+s_array=np.zeros(len(particles))
+
+for i in range(len(particles)):
+    s_array[i] = particles[i].s
+
+plt.hist(s_array[0:len(particles)-2], label = "afgelegde afstand licht deeltje")
+plt.hist(s_array[len(particles)-1], label="afgelegde afstand zwaar deeltje")
+plt.xlabel("Afgelegde afstand")
+plt.ylabel("aantal deeltjes")
+plt.legend()
+plt.show()
 ```
 
 En nu we toch bezig zijn met twee verschillende deeltjes.... 
@@ -959,7 +1017,83 @@ We kunnen twee "groepen" van deeltjes aanmaken, elk  met een andere massa. Als w
 ```
 
 ```python
-### YOUR CODE HERE ###
+particles = []
+N = 360*2
+BOX_SIZE_0 = 30
+v_0 = 1
+DT = 0.04
+
+Box_length_0_x = Box_size_0/2
+Box_length_0_y = Box_size_0
+
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+        self.s = 0
+        self.a = m*np.array([0,-9.81])
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.v += self.a * DT
+        self.r += self.v * DT 
+        self.s += np.linalg.norm(self.v) * DT
+        
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+
+# Aanmaken van deeltjes licht
+for i in range(int(N/2)):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)
+    pos_x = Box_length_0_x*np.random.uniform(-1,1)
+    pos_y = Box_length_0_y*np.random.uniform(-1,1)
+    particles.append(ParticleClass(m=1.0, v=[vx, vy], r = [pos_x, pos_y], R=.5))
+
+#aanmaken van zwaardere deeltjes
+for i in range(int(N/2)):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)
+    pos_x = Box_length_0_x*np.random.uniform(-1,1)
+    pos_y = Box_length_0_y*np.random.uniform(-1,1)
+    particles.append(ParticleClass(m=10, v=[vx, vy], r = [pos_x, pos_y], R=.5)) 
+
+
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles)  
+
+for i in range(100):
+    take_time_step(particles)
+
+s_array_light=np.zeros(int(len(particles)/2))
+s_array_heavy=np.zeros(int(len(particles)/2))
+
+for i in range(int(len(particles)/2)-1):
+    s_array_light[i] = particles[i].s
+for j in range(int(len(particles)/2), int(len(particles))-1):
+    s_array_heavy[j-360] = particles[j].s
+
+
+plt.hist(s_array_light, label = "afgelegde afstand licht deeltje", bins=70)
+plt.hist(s_array_heavy, label="afgelegde afstand zwaar deeltje", bins=70)
+plt.xlabel("Afgelegde afstand")
+plt.ylabel("aantal deeltjes")
+plt.legend()
+plt.show()
 
 ```
 
