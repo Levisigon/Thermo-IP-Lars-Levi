@@ -678,6 +678,8 @@ pressures = np.zeros(N_steps, dtype=float)
 
 times = np.linspace(1, N_steps, N_steps)
 
+N=40
+
 create_particles(particles)
 pressure = 0
 
@@ -692,12 +694,52 @@ for i in range(N_steps):
     take_time_step(particles)
     pressures[i] = pressure
     
-plt.hist(pressures, label="pressures")
+plt.hist(pressures, label="pressures", bins=30)
 plt.xlabel("druk")
 plt.ylabel("N")
 plt.show()
+
+#Voor de verbreding laat gebruik ik de standaardafwijking als maat
+
+std_druk_40 = np.std(pressures, ddof = 1)
+print("De breedte van de curve is gelijk aan:", std_druk_40)
 ```
 
 ```python
+#We verdubbelen nu N
+N = 80
+create_particles(particles)
+pressure = 0
 
+pressures = np.zeros(N_steps, dtype=float)
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+    handle_walls(particles)
+    
+i=0
+
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+    
+plt.hist(pressures, label="pressures", bins=30)
+plt.xlabel("druk")
+plt.ylabel("N")
+plt.show()
+
+std_druk_80 = np.std(pressures, ddof = 1)
+print("De breedte van de curve is gelijk aan:", std_druk_80)
+```
+
+```python
+print("De variatie van een curve met 40 deeltjes is gelijk aan:", std_druk_40, ". En de variatie in de curve met 80 deeltjes is gelijk aan:", std_druk_80)
+
+verhouding = std_druk_80/std_druk_40
+print("Bij een verdubbeling van N neemt de variatie toe met een factor:", verhouding)
+
+std_druk_e23 = np.log2(1e23/40) * verhouding 
+
+print("De geschatte statistische variatie is dus gelijk aan:", std_druk_e23)
 ```
