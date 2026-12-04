@@ -437,7 +437,7 @@ tot_counts = np.zeros(num_bins, dtype=float)
 
 plt.figure()
 plt.xlabel('Speed')
-plt.ylabel('Count')
+plt.ylabel('Kansdichtheid')
 
 create_uniform_particles(particles)
 
@@ -466,7 +466,7 @@ v_test = np.linspace(0,np.max(x_waardes),1000)
 
 plt.figure()
 plt.xlabel('Speed')
-plt.ylabel('Count')
+plt.ylabel('Kansdichtheid')
 plt.stairs(norm_counts, bins, fill='True')
 plt.plot(v_test, maxwell2d(v_test, *val), 'r-')
 plt.show()
@@ -514,15 +514,80 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
-def create_uniform_particles(particles):
+# Aanmaken van deeltjes licht
+
+particles = []
+
+def create_uniform_particles_light(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     for i in range(int(N/2)):
         vx = 0
         vy = np.random.choice([-1,1])*V_0   #Zorgt ervoor dat ze of alle snelheid in de positieve y-richting hebben of de negatieve richting
         pos = np.random.uniform(-BOX_SIZE_0/2+RADIUS, BOX_SIZE_0/2-RADIUS,2)
-        particles.append(ParticleClass(m=4.56e-26, v=[vx,vy], r = pos, R=RADIUS)) #Hier gebruiken m = 4.56e-26 kg ongeveer de massa van een stikstofmolecuul
+        particles.append(ParticleClass(m=1, v=[vx,vy], r = pos, R=RADIUS))
 
+def create_uniform_particles_heavy(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
+    for i in range(int(N/2)):
+        vx = 0
+        vy = np.random.choice([-1,1])*V_0   #Zorgt ervoor dat ze of alle snelheid in de positieve y-richting hebben of de negatieve richting
+        pos = np.random.uniform(-BOX_SIZE_0/2+RADIUS, BOX_SIZE_0/2-RADIUS,2)
+        particles.append(ParticleClass(m=4, v=[vx,vy], r = pos, R=RADIUS))
+        
+create_uniform_particles_light(particles)
+create_uniform_particles_heavy(particles)
+
+light_speeds = []
+heavy_speeds = []
+
+
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        for p in particles:
+            if p.m == 1:
+                light_speeds.append(np.linalg.norm(p.v))
+            else:
+                heavy_speeds.append(np.linalg.norm(p.v))
+
+
+plt.figure()
+plt.hist(light_speeds, bins=15, density=True,
+         alpha=0.5, color='blue', label='m = 1')
+plt.hist(heavy_speeds, bins=15, density=True,
+         alpha=0.5, color='red', label='m = 4')
+
+plt.xlabel("Speed")
+plt.ylabel("Kansdichtheid")
+plt.legend()
+plt.show()
+
+#In de Maxwell Boltzmann verdeling zit een combinatie mv^2 dus als we iedere snelheid met de wortel van zijn massa vermenigvuldigen zouden de grafieken samen
+#moeten vallen.
+
+light_speeds_scaled = []
+heavy_seepds_scaled = []
+
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        for p in particles:
+            if p.m == 1:
+                light_speeds.scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
+            else:
+                heavy_speeds.scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
+
+plt.figure()
+plt.hist(light_speeds, bins=15, density=True,
+         alpha=0.5, color='blue', label='m = 1')
+plt.hist(heavy_speeds, bins=15, density=True,
+         alpha=0.5, color='red', label='m = 4')
+
+plt.xlabel("Snelheid gecorrigeerd voor massa")
+plt.ylabel("Kansdichtheid")
+plt.legend()
+plt.show()
 ```
 
 ```python
