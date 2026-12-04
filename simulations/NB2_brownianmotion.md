@@ -1,4 +1,4 @@
-# NB 2: Brownian motion
+pi# NB 2: Brownian motion
 
 ```python
 import numpy as np
