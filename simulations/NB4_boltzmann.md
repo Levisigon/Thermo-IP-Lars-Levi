@@ -567,29 +567,50 @@ plt.show()
 #moeten vallen.
 
 light_speeds_scaled = []
-heavy_seepds_scaled = []
+heavy_speeds_scaled = []
+kin_energy_light = np.zeros(5000)
+kin_energy_heavy = np.zeros(5000)
 
 for i in range(5000):
     take_time_step(particles)
     if i % 250 == 0:
         for p in particles:
             if p.m == 1:
-                light_speeds.scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
+                light_speeds_scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
             else:
-                heavy_speeds.scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
+                heavy_speeds_scaled.append(np.linalg.norm(p.v)*np.sqrt(p.m))
+    for p in particles:
+        if p.m ==1:
+            kin_energy_light[i] += p.kin_energy
+        else:
+            kin_energy_heavy[i] += p.kin_energy
 
 plt.figure()
-plt.hist(light_speeds, bins=15, density=True,
-         alpha=0.5, color='blue', label='m = 1')
-plt.hist(heavy_speeds, bins=15, density=True,
-         alpha=0.5, color='red', label='m = 4')
+plt.hist(light_speeds_scaled, bins=15, density=True,
+         alpha=0.5, color='blue', label='m = 1 scaled')
+plt.hist(heavy_speeds_scaled, bins=15, density=True,
+         alpha=0.5, color='red', label='m = 4 scaled')
 
 plt.xlabel("Snelheid gecorrigeerd voor massa")
 plt.ylabel("Kansdichtheid")
 plt.legend()
 plt.show()
-```
 
-```python
+Total_energy = kin_energy_light+kin_energy_heavy
 
+n = np.arange(0,5000,1)
+
+plt.figure()
+plt.plot(n, kin_energy_light, 'k-', label = "Total kinetic energy light particles")
+plt.plot(n, kin_energy_heavy, 'r-', label = "Total kinetic energy heavy particles")
+plt.plot(n, Total_energy, 'b-.', label = "Total kinetic energy")
+plt.xlabel("Tijdstap")
+plt.ylabel("E")
+plt.legend()
+plt.show()
+
+#Voor het extra gedeelte doen we een analyse over de totale kinetische energy van beide groepen deeltjes en hoe die energy tussen de groepen wordt
+#overgedragen. We zien dat er veel wisselwerking zit tussen de twee groepen met energie en ze wisselen energie uit tussen elkaar. Wel zien we dat de
+#de wet van behoud van energie ook in deze simulatie geldt. Hoewel de totale kinetische energie van beide groepen veel verandert, verandert de totale energie
+#nooit.
 ```
