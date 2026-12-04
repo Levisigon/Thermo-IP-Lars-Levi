@@ -652,13 +652,50 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 ```
 
 ```python
-### YOUR CODE HERE ###
-```
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
 
-```python
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+        
+particles = []
+N_steps = 5000
+pressures = np.zeros(N_steps, dtype=float)
 
+times = np.linspace(1, N_steps, N_steps)
 
+create_particles(particles)
+pressure = 0
 
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+    handle_walls(particles)
+    
+i=0
+
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+    
+plt.hist(pressures, label="pressures")
+plt.xlabel("druk")
+plt.ylabel("N")
+plt.show()
 ```
 
 ```python
