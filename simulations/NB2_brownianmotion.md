@@ -48,7 +48,8 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 ```
 
 ```{solution} ex-recap-1
-### YOUR CODE HERE ###
+We gaan uit van de ideale gaswet. pV=nRT. p = 10bar = 10x10^5 Pa. R = 8.31 J/molK. T = 293 K, kamertemperatuur. n = 1/(6.022x10^23) mol. V = nRT/p = 1/(6.022x10^23)x8.31x293/(10x10^5) = 4.04 x10^-26 m^3. Dus dit is het volume van één molecuul gemiddeld.
+Het volume van een doos met ribben van 1.6 nm = (1.6*10^-9)^3 = 4.096 *10^-27 m^3 dus het klopt inderdaad ongeveer. Dus het komt ongeveer overeen.
 ```
 
 De simulatie die we gaan maken bevat maar twee dimensies. We kunnen het oppervlak per deeltje in deze simulatie daarom kiezen als het zojuist berekende $V_\text{molecuul}^{2/3}$.
@@ -68,7 +69,15 @@ Ook deze heb je hierna nodig.
 ```
 
 ```{solution} ex-recap-2
-### YOUR CODE HERE ###
+$$
+    v^2 = \frac{fK_bT}{m}  v = \sqrt{\frac{fK_bT}{m}} = \sqrt{\frac{2\cdot 1.381\cdot 10^{-23}\cdot 293}{4.65\cdot10^{-26}}} 
+    = 4\cdot 10^2 m/s
+$$
+
+Hier maken we gebruik van stiktof voor de berekening van de massa aangezien het grootste aandeel van moleculen in de lucht stikstof is.
+
+$ m = \frac{1}{6.022\cdot10^{23}} \cdot 28.014 \cdot 10^{-3} = 4.65\cdot10^{-26} K=kg $
+
 ```
 
 ```{exercise} Radius
@@ -77,7 +86,7 @@ In de python cell hieronder staan enkele waarden gegeven. Het aantal deeltjes $N
 ```
 
 ```{solution} ex-recap-3
-### YOUR CODE HERE ###
+Dit is al gegeven dus ik weet niet wat ik hier moet vertellen.
 ```
 
 ```{exercise} DT
@@ -93,6 +102,11 @@ N = 40                         # Aantal deeltjes
 V_0 = 1                        # Startsnelheid van deeltjes
 RADIUS = 0.3                   # Straal van moleculen
 DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
+
+# Je kan zien dat DT 0.1 keer de radios is gedeeld door V_0 dit betekent dat DT inderdaad klein genoeg is want als de snelheid van de
+# deeltjes groter worden dan wordt DT kleiner dit zorgt ervoor dat een botsing ondanks de grotere snelheid toch niet over het hoofd
+# gezien wordt. Bij de grotere radius wordt DT kleiner, dit is ook goed want bij een grotere radius is er een groter tijdslot waarop
+# een botsing geregistreerd kan worden. Dus als de Radius dan groter is kan je DT verkleinen om rekenkracht te besparen.
 ```
 
 ### Particle class
@@ -184,7 +198,7 @@ Leg uit dat d.m.v. onderstaande code de deeltjes allemaal dezelfde snelheid hebb
 
 ```{solution} ex-recap-5
 Jouw antwoord hier...
-### YOUR CODE HERE ###
+Er wordt een random uniforme waarde gekozen voor vx, dus de deeltjes hebben een verschillende snelheid in de x-component die tussen -V_0 en V0 ligt, de stelling van pythagoras zorgt ervoor dat vy zo wordt afgestemd dat vx^2 _vy^2 altijd v0 blijft. Dus hebben ze allemaal dezelfde snelheid ondanks de verschillende vx en vy. De uniforme functie van pos zorgt ervoor dat ze een random positie krijgen op de x en y-as die tussen -BOX_SIZE_0/2 + RADIUS en BOX_SIZE_0/2 - RADIUS zit. De functie genereert er twee dus willekeurige positie in x en y.
 ```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
@@ -210,7 +224,7 @@ Leg uit hoe er in onderstaande code wordt voorkomen dat de botsing tussen twee d
 
 ```{solution} ex-recap-6
 Jouw antwoord hier...
-### YOUR CODE HERE ###
+In deze code wordt per deeltje die index i heeft, gekeken of hij botst met de deeltjes met index j. Bij de index i worden nog alle deeltjes getest, aangeduid met index j, behalve natuurlijk index i. Maar zodra dat gedaan is wordt er bij index i=2 alleen nog maar gecheckt vanaf j=3, dit voorkomt dat als deeltje 1 met 2 botst dat het niet nog een tweede keer geregistreerd wordt. De code slaat dan nu deeltje 1 over bij het checken voor botsingen van deeltje 2.
 ```
 
 ```python editable=true slideshow={"slide_type": ""} tags=["NB2_init"]
@@ -312,17 +326,30 @@ Voeg aan de simulatie een regel toe die voor elke tijdstap bepaalt wat de totale
 
 ```python tags=["NB2_ex7"]
 # plotten van kinetische energie als functie van tijd
-
 particles = []
 energy_tot = []
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # voeg de som van de kinetische energie in deze stap toe aan energy_tot 
-    ### YOUR CODE HERE ###
+    energy_tot_sim = 0
+    for particle in particles:
+        energy_tot_sim += particle.kin_energy
+    energy_tot = np.append(energy_tot, energy_tot_sim)
 
-# plot de figuur van de kinetische energie als functie van de tijd. 
-### YOUR CODE HERE ###
+# plot de figuur van de kinetische energie als functie van de tijd.
+
+t = np.arange(0, DT*100, DT)
+
+plt.figure()
+plt.plot(t, energy_tot, 'r-', label = "Kinetic Energy")
+# plt.ylim(19.999999999999994,20.00000000000004)
+plt.xlabel("$n$")
+plt.ylabel("$Energy_{tot} (J)$")
+plt.legend()
+plt.show()
+
+print(np.min(energy_tot))
+print(np.max(energy_tot))
 ```
 
 ```{exercise} 
@@ -331,8 +358,7 @@ Als je heel nauwkeurig naar de waarde voor de totale kinetische energie kijkt, d
 ```
 
 ```{solution} ex-recap-8
-Jouw antwoord hier...
-### YOUR CODE HERE ###
+Het varieert ongeveer op de 14e decimaal, dit is dus heel erg klein. Deze variatie kan verklaard worden doordat python kleine fouten maakt in afronding of iets in die richting. Hoewel dus de energie in theorie behouden zou moeten zijn vanwege het alleen voorkomen van elastische botsingen is er toch een héél kleine variatie in de totale kinetische energie.
 ```
 
 
@@ -364,6 +390,97 @@ Maak een script waarbij twee deeltjes met dezelfde (absolute) snelheid op een de
 - Voor wie een uitdaging wil: maak een grafiek met het aantal botsingen per tijdseenheid. Dit om bovenstaande benadering verder te verantwoorden.
 ```
 
+
+```{solution} ex-recap-9
+Deze code zorgt ervoor dat als er tijdens één tijdsstap een botsing plaats vindt dat een deeltje dan op een ignore_list komt zodat dat deeltje geen botsing meer aan kan gaan in dezelfde tijdstap. De for-loops voorkomen namelijk dat de particle_collision command gerund wordt als een van de deeltjes in een ignore_list staat.
+
+De code staat hieronder, de reden dat het een acceptabele benadering is omdat er heel veel botsingen in een veeldeeltjessysteem voorkomen. De botsingen die je hier eruit filtert zijn slechts een heel klein deel van het totaal aantal botsingen want het gebeurt niet zo snel dat drie deeltjes precies tegelijk botsen.
+
+```
+
+```python
+particles = []
+particles.append(ParticleClass(m=1.0, v=[2, 0], r=[-3,0], R=RADIUS))
+particles.append(ParticleClass(m=1.0, v=[-2, 0], r=[3,0], R=RADIUS))
+particles.append(ParticleClass(m=1.0, v=[0, 0], r=[0,0], R=RADIUS))
+
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+
+
+def collide_detection(p1: ParticleClass, p2: ParticleClass) -> bool:
+    """ Geeft TRUE als de deeltjes overlappen """
+    dx = p1.r[0]-p2.r[0]
+    dy = p1.r[1]-p2.r[1]
+    rr = p1.R + p2.R
+    return  dx**2+dy**2 < rr**2 
+    #Note: np.linalg.norm(p1.r - p2.r) < (p1.R + p2.R) had ook gekund, maar is veel langzamer. Controleer zelf!
+
+def particle_collision(p1: ParticleClass, p2: ParticleClass):
+    """ past snelheden aan uitgaande van overlap """
+    m1, m2 = p1.m, p2.m
+    delta_r = p1.r - p2.r
+    delta_v = p1.v - p2.v
+    dot_product = np.dot(delta_r, delta_v)
+ # Als deeltjes van elkaar weg bewegen dan geen botsing
+    if dot_product >= 0: # '='-teken voorkomt ook problemen als delta_r == \vec{0}
+        return
+        
+    distance_squared = np.dot(delta_r, delta_r) 
+    # Botsing oplossen volgens elastische botsing in 2D
+    p1.v -= 2 * m2 / (m1 + m2) * dot_product / distance_squared * delta_r
+    p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
+    
+def handle_collisions(particles):
+    ignore_list = []
+    for i, p1 in enumerate(particles):
+        if p1 in ignore_list:
+            continue
+        for j, p2 in enumerate(particles):
+            if p1 is p2:
+                continue                
+            if collide_detection(particles[i], particles[j]):
+                particle_collision(particles[i], particles[j])
+                ignore_list.append(p2)
+                ignore_list.append(p1)
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles) 
+
+def init():
+    dot.set_data([], [])
+    return dot,
+
+def update(frame):
+    take_time_step(particles)
+    dot.set_data([p.r[0] for p in particles], [p.r[1] for p in particles])
+    return dot,
+
+ani = FuncAnimation(fig, update, frames=100, init_func=init, blit=True, interval=50)
+HTML(ani.to_jshtml())
+
+```
 
 ````{tip} Nog sneller
 Er is een manier om je script nog sneller te maken. 
@@ -428,6 +545,37 @@ print(f"Fully vectorized: Time taken for {repeats} dot products of length {L}: {
 ```
 
 
+```python
+import numpy as np
+import time
+
+L = 2                # lengte van de vector
+repeats = 1_000_000  # aantal herhalingen
+
+rnd_vec1 = np.random.rand(L, repeats)
+ 
+# test numpy dot product
+t0 = time.perf_counter()
+for vec1 in rnd_vec1.T:
+    dot = np.dot(vec1, vec1)
+t1 = time.perf_counter()
+
+print(f"Numpy: Time taken for {repeats} dot products of length {L}: {t1 - t0:.4f} seconds")
+
+# test no numpy dot product 
+t0 = time.perf_counter()
+for vec1 in rnd_vec1.T:
+    dot = vec1[0] * vec1[0] + vec1[1] * vec1[1] # + vec1[2] * vec1[2] + vec1[3] * vec1[3] # don't forget to adjust!
+t1 = time.perf_counter()
+
+print(f"No Numpy: Time taken for {repeats} dot products of length {L}: {t1 - t0:.4f} seconds")
+
+# test fully vectorized 
+t0 = time.perf_counter()
+dot = np.sum(rnd_vec1[0] * rnd_vec1[0] + rnd_vec1[1] * rnd_vec1[1])
+t1 = time.perf_counter()
+print(f"Fully vectorized: Time taken for {repeats} dot products of length {L}: {t1 - t0:.4f} seconds")
+```
 
 ## Brownian motion
 
@@ -508,6 +656,7 @@ for i in range(N-1):
     pos = Box_length_0*np.random.uniform(-1,1,2)
     particles.append(ParticleClass(m=1.0, v=[vx, vy], r = pos, R=.5,c='blue')) 
 
+#Aanmaken enkel stilstaand deeltje met m=20
 particles.append(ParticleClass(m=20.0, v=[0, 0], r = [0, 0], R=.5,c='red')) 
 
 ```
@@ -520,15 +669,16 @@ Voeg voor deze regel goede metadata toe.
 ```
 
 ```{solution} ex-brownian-1
-### YOUR CODE HERE ###
+In de laatste regel van het bovenstaande script wordt er een deeltje aangemaakt met 20x de massa van de andere deeltjes die stil staat in het midden van de box op coördinaat (0,0). 
 ```
 
-
+<!-- #raw -->
 Er is een doos vol met deeltjes op willekeurige positie aangemaakt.
 We willen kijken waar de deeltjes zijn terechtgekomen.
 Hieronder staat dit weergegeven. 
 
 
+<!-- #endraw -->
 
 ```python
 # Inspecteren van beginsituatie
@@ -543,9 +693,9 @@ plt.ylim(-Box_length_0,Box_length_0)
 
 for particle, particle_object in enumerate(particles):
     plt.plot(particle_object.r[0],particle_object.r[1],color=particle_object.c,marker='.')
-    # plt.arrow(particle_object.r[0],particle_object.r[1], 
-    #           particle_object.v[0],particle_object.v[1], 
-    #           head_width=0.05, head_length=0.1, color='red')
+    plt.arrow(particle_object.r[0],particle_object.r[1], 
+              particle_object.v[0],particle_object.v[1], 
+              head_width=0.05, head_length=0.1, color='red')
 plt.show()
 
 ```
@@ -559,13 +709,16 @@ Hoe wordt er voor gezorgd dat de snelheid van elk deeltje gelijk is?
 ```
 
 ```{solution} ex-brownian-2
-### YOUR CODE HERE ###
+De code bij de comment maakt voor elk deeltje een pijl aan die op zijn eigen positie bevindt en wijst in de richting van de snelheid met een zelf gekozen lengte, breedte en kleur van de pijl.
 ```
 
 We gaan nu de functies van de simulatie weer aanroepen:
 
 ```python
 # Het bepalen of er een botsing plaats vindt
+
+counter = 0
+counter_array = np.array([])
 def collide_detection(self, other):
     dx = self.r[0] - other.r[0]
     dy = self.r[1] - other.r[1]
@@ -589,14 +742,15 @@ def particle_collision(p1: ParticleClass, p2: ParticleClass):
     p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
 
 def handle_collisions(particles):
-    ### YOUR CODE HERE ###
+    global counter
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
     num_particles = len(particles)
     for i in range(num_particles):
         for j in range(i+1, num_particles):
             if collide_detection(particles[i], particles[j]):
                 particle_collision(particles[i], particles[j])
-                ### YOUR CODE HERE ###
+                counter+=1
+                
 
 ```
 
@@ -621,7 +775,7 @@ for i in range(400):
     handle_collisions(particles)
 
     ### YOUR CODE HERE ###
-    
+    counter_array= np.append(counter_array, counter)
     track_x.append(particles[N-1].r[0])
     track_y.append(particles[N-1].r[1])
     
@@ -643,6 +797,7 @@ from matplotlib.animation import FFMpegWriter
 # ---- tracking arrays ----
 track_x, track_y = [], []          # zwaar deeltje (bijv. particles[N-1])
 track_x2, track_y2 = [], []        # tweede deeltje (bijv. particles[0])
+track_x3, track_y3 = [], []
 botsingen = []
 
 # ---- figure setup ----
@@ -657,24 +812,28 @@ ax.set_aspect('equal')
 dots, = ax.plot([], [], 'ro', ms=18)
 
 # de twee deeltjes extra benadrukken
-heavy_dot, = ax.plot([], [], 'ko', ms=20)   # zwaar
-light_dot, = ax.plot([], [], 'bo', ms=18)   # tweede (blauw)
-
+heavy_dot, = ax.plot([], [], 'ko', ms=20, label="heavy_dot")   # zwaar
+light_dot, = ax.plot([], [], 'bo', ms=18, label="light_dot_1")   # tweede (blauw)
+light_dot_2, = ax.plot([], [], 'go', ms=18, label="light_dot_2") # derde
 # ---- NIEUW: lijnen voor de paden ----
 heavy_path, = ax.plot([], [], 'k-', lw=1, alpha=0.8)
 light_path, = ax.plot([], [], 'b-', lw=1, alpha=0.8)
+light_path_2, = ax.plot([], [], 'g-', lw=1, alpha=0.8)
+ax.legend()
 
 def init():
     dots.set_data([], [])
     heavy_dot.set_data([], [])
     light_dot.set_data([], [])
+    light_dot_2.set_data([], [])
     heavy_path.set_data([], [])
     light_path.set_data([], [])
-    return dots, heavy_dot, light_dot, heavy_path, light_path
+    light_path_2.set_data([], [])
+    return dots, heavy_dot, light_dot, light_dot_2, heavy_path, light_path, light_path_2
 
 def update(frame):
-    counter = 0
-
+   
+    global counter
     for p in particles:
         p.update_position()
         p.boxcollision()
@@ -690,6 +849,9 @@ def update(frame):
     track_x2.append(particles[0].r[0])
     track_y2.append(particles[0].r[1])
 
+    track_x3.append(particles[1].r[0])
+    track_y3.append(particles[1].r[1])
+    
     # ---- update alle deeltjes ----
     xs = [p.r[0] for p in particles]
     ys = [p.r[1] for p in particles]
@@ -698,12 +860,13 @@ def update(frame):
     # ---- update de 2 highlights ----
     heavy_dot.set_data([track_x[-1]], [track_y[-1]])
     light_dot.set_data([track_x2[-1]], [track_y2[-1]])
-
+    light_dot_2.set_data([track_x3[-1]], [track_y3[-1]])
+    
     # ---- NIEUW: update de paden ----
     heavy_path.set_data(track_x, track_y)
     light_path.set_data(track_x2, track_y2)
-
-    return dots, heavy_dot, light_dot, heavy_path, light_path
+    light_path_2.set_data(track_x3, track_y3)
+    return dots, heavy_dot, light_dot, light_dot_2, heavy_path, light_path, light_path_2
 
 ani = FuncAnimation(fig, update, frames=400, init_func=init, blit=True, interval=50)
 HTML(ani.to_jshtml())
@@ -728,7 +891,9 @@ ani.save("deeltjes.gif", writer="pillow", fps=20)
 ```
 
 ```{solution} ex-brownian-3
-### YOUR CODE HERE ###
+Je ziet dat het zware deeltje een stuk minder beweegt over de gehele simulatie vergeleken met de twee lichte deeltjes, maar dat is vrij logisch aangezien die een stuk minder snelheid krijgt uit de botsingen die hij maakt met de lichtere deeltjes. En dus is de gemiddelde snelheid van het zwaardere deeltje lager dan die van de lichtere deeltjes en zullen de lichtere deeltjes dus een langere weg afleggen.
+
+Je ziet als je de simulatie een paar keer runt dat je allemaal verschillende resultaten krijgt dus dat het vantevoren niet vast ligt wat de afgelegde afstand van de deeltjes gaat zijn. Dit is logisch aangezien ze een random beginsnelheid toegewezen krijgen. De ene keer verplaatsen ze heel erg veel en de andere keer maar heel weinig en blijven ze veelal op hun eigen plek.
 ```
 
 
@@ -742,7 +907,16 @@ Plot hieronder het aantal botsingen als functie van de tijd.
 ```
 
 ```python
-### YOUR CODE HERE ###
+
+
+x_test = np.arange(0, len(counter_array), 1)
+
+plt.figure()
+plt.plot(x_test, counter_array, 'r-',label="aantal botsingen")
+plt.xlabel("t")
+plt.ylabel("cumulatief aantal botsingen")
+plt.legend()
+plt.plot()
 ```
 
 ```{warning} 🌶 Let op!
@@ -768,8 +942,68 @@ Maar voor een histogram hebben we veel deeltjes nodig.
 
 
 ```python tags=["NB2_brownian_distance_histogram"] editable=true slideshow={"slide_type": ""}
-### YOUR CODE HERE ###
+import matplotlib.pyplot as plt
+# Particles
+particles = []
+N = 361
+BOX_SIZE_0 = 30
+v_0 = 1
+dt = 0.04
 
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+        self.s = 0
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.r += self.v * DT 
+        self.s += np.linalg.norm(self.v) * DT
+        
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+
+# Aanmaken van deeltjes
+for i in range(N-1):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)        
+    pos = Box_length_0*np.random.uniform(-1,1,2)
+    particles.append(ParticleClass(m=1.0, v=[vx, vy], r = pos, R=.5)) 
+
+#Aanmaken enkel stilstaand deeltje met m=20
+particles.append(ParticleClass(m=20.0, v=[0, 0], r = [0, 0], R=.5))
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles)  
+
+for i in range(100):
+    take_time_step(particles)
+
+s_array=np.zeros(len(particles))
+
+for i in range(len(particles)):
+    s_array[i] = particles[i].s
+
+plt.hist(s_array[0:len(particles)-2], label = "afgelegde afstand licht deeltje")
+plt.hist(s_array[len(particles)-1], label="afgelegde afstand zwaar deeltje")
+plt.xlabel("Afgelegde afstand")
+plt.ylabel("aantal deeltjes")
+plt.legend()
+plt.show()
 ```
 
 En nu we toch bezig zijn met twee verschillende deeltjes.... 
@@ -783,7 +1017,83 @@ We kunnen twee "groepen" van deeltjes aanmaken, elk  met een andere massa. Als w
 ```
 
 ```python
-### YOUR CODE HERE ###
+particles = []
+N = 360*2
+BOX_SIZE_0 = 30
+v_0 = 1
+DT = 0.04
+
+Box_length_0_x = Box_size_0/2
+Box_length_0_y = Box_size_0
+
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        """ maakt een deeltje (constructor) """
+        self.m = m                         
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = R
+        self.s = 0
+        self.a = m*np.array([0,-9.81])
+
+    def update_position(self):
+        """ verandert positie voor één tijdstap """
+        self.v += self.a * DT
+        self.r += self.v * DT 
+        self.s += np.linalg.norm(self.v) * DT
+        
+            
+    @property
+    def momentum(self):
+        return self.m * self.v
+    
+    @property
+    def kin_energy(self):
+        return 1/2 * self.m * np.dot(self.v, self.v)
+
+# Aanmaken van deeltjes licht
+for i in range(int(N/2)):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)
+    pos_x = Box_length_0_x*np.random.uniform(-1,1)
+    pos_y = Box_length_0_y*np.random.uniform(-1,1)
+    particles.append(ParticleClass(m=1.0, v=[vx, vy], r = [pos_x, pos_y], R=.5))
+
+#aanmaken van zwaardere deeltjes
+for i in range(int(N/2)):
+    vx = np.random.uniform(-v_0,v_0)
+    vy = np.random.choice([-1, 1])*np.sqrt(v_0**2-vx**2)
+    pos_x = Box_length_0_x*np.random.uniform(-1,1)
+    pos_y = Box_length_0_y*np.random.uniform(-1,1)
+    particles.append(ParticleClass(m=10, v=[vx, vy], r = [pos_x, pos_y], R=.5)) 
+
+
+
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+        
+    handle_collisions(particles)
+    handle_walls(particles)  
+
+for i in range(100):
+    take_time_step(particles)
+
+s_array_light=np.zeros(int(len(particles)/2))
+s_array_heavy=np.zeros(int(len(particles)/2))
+
+for i in range(int(len(particles)/2)-1):
+    s_array_light[i] = particles[i].s
+for j in range(int(len(particles)/2), int(len(particles))-1):
+    s_array_heavy[j-360] = particles[j].s
+
+
+plt.hist(s_array_light, label = "afgelegde afstand licht deeltje", bins=70)
+plt.hist(s_array_heavy, label="afgelegde afstand zwaar deeltje", bins=70)
+plt.xlabel("Afgelegde afstand")
+plt.ylabel("aantal deeltjes")
+plt.legend()
+plt.show()
 
 ```
 
