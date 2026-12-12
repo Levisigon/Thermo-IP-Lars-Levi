@@ -59,6 +59,24 @@ V_PISTON_0 = -0.1 * V_0      # Startsnelheid van zuiger
 Zoals altijd laden we de klasse voor de gasmoleculen en de functies voor hun onderlinge interactie:
 
 ```python
+# ruimte voor uitwerking
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+from scipy.optimize import curve_fit
+
+BOX_SIZE_0 = 10              # Hoogte en lengte startvolume in nm
+N = 40                       # Aantal deeltjes
+V_0 = 0.4                    # Startsnelheid van deeltjes in nm per ps
+RADIUS = 0.3                 # Straal van moleculen in nm
+DT = 0.1 * RADIUS / V_0      # Tijdstap in ps (kort om geen botsing te missen)
+V_PISTON_0 = -0.1 * V_0      # Startsnelheid van zuiger 
+# (negatief betekent zowel links als rechts naar binnen gericht)
+
+```
+
+```python
 class ParticleClass:
     def __init__(self, m, v, r, R):
         """ maakt een deeltje (constructor) """
@@ -159,12 +177,18 @@ def create_particles(particles):
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
         x = np.random.uniform(-box_length/2 + RADIUS, box_length/2 - RADIUS)
         y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
-        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
+        particles.append(ParticleClass(m=4.65e-26 , v=[vx, vy], r=[x, y], R=RADIUS)) #zorgt voor massa van 4.65e-26 kg bij een deeltje met massa 1 (dat is de massa van één N2 deeltje)
     
 def temperature(particles) -> float:
-    # De oplossing van je vorige werkblad
-    ### YOUR CODE HERE ###
-    return 0.0
+    temp_total = 0.0 
+    f = 2
+    k = 1.380649e-23
+    for particle in particles:
+        m = particle.m
+        v = np.sqrt(particle.v[0]**2+particle.v[1]**2)
+        temp_total += m*(v*10**3)**2/(f*k)    #v moeten we vermenigvuldigen aangezien v in nm/ps staat en we moeten m/s hebben voor een juiste berekening
+        temp = temp_total/len(particles)
+    return temp
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -308,10 +332,18 @@ Pas de code voor de functie `left_right_collisison` hieronder aan. Om het eenvou
 def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward
+    v_oud = particle.v[0]
+    #zorgt voor massa van 4.65e-26 kg bij een deeltje met massa 1 (dat is de massa van één N2 deeltje)
     if particle.r[0] > box_length/2 - particle.R:
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de rechter wand
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        particle.v[0] = -particle.v[0]+2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
+        
     elif particle.r[0] < -box_length/2 + particle.R:
+        particle.r[0] = -box_length/2 + particle.R
+        particle.v[0] = -particle.v[0]-2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de linker wand
         ### YOUR CODE HERE ###
 ```
@@ -342,8 +374,8 @@ for i in range(num_steps):
     temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Volume')
-plt.ylabel('Temperature')
+plt.xlabel('Volume (nm$^2$)')
+plt.ylabel('Temperature (K)')
 
 temperatures = np.asarray(temperatures)
 
@@ -378,10 +410,14 @@ create_particles(particles)     # resetten deeltjes
 
 for i in range(num_steps):
     take_time_step(particles)
-    # RUIMTE VOOR UITWERKING
-    ### YOUR CODE HERE ###
+    volumes[i] = box_length * box_height
+    pressures[i] = pressure
 
-# PLOT GRAFIEK
+plt.figure()
+plt.xlabel('Volume (nm$^2$)')
+plt.ylabel('Pressure (-)')
+plt.plot(volumes, pressures, '-r')
+plt.show()
 ```
 
 Als je simulatie klopt heeft deze grafiek de vorm van een machtsfunctie met een negatieve exponent. 
