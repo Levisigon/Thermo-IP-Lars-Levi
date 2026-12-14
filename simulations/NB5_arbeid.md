@@ -626,5 +626,130 @@ In bovenstaande simulatie hebben de twee zuigers een tegengestelde beweging. Maa
 ```
 
 ```python
+boundary = 0
+
+def take_time_step(particles):
+    """ zet tijdstap voor een lijst deeltjes en verwerk alle botsingen onderling en met wanden """
+    global box_length, v_piston, boundary
+    boundary += v_piston*DT
+    for p in particles:
+        p.update_position()
+    handle_walls(particles)  
+    handle_collisions(particles)
+    
+def left_right_collision(particle: ParticleClass):
+    """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
+    global box_length, v_piston, impulse_outward, work
+    v_oud = particle.v[0]
+    if particle.r[0] > box_length/2 - particle.R + boundary:
+        particle.r[0] = box_length/2 - particle.R + boundary
+        particle.v[0] = -particle.v[0]+2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
+        work += v_piston*1e3 * particle.m*(particle.v[0]-v_oud) *1e3   #1e3 bij alle snelheden om SI-eenheden te verkrijgen
+
+    elif particle.r[0] - particle.R < -box_length/2 + boundary:
+        particle.r[0] = -box_length/2 + particle.R + boundary
+        particle.v[0] = -particle.v[0]+2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
+        work += -v_piston*1e3 * particle.m*(particle.v[0]-v_oud) *1e3  #1e3 bij alle snelheden om SI-eenheden te verkrijgen
+
+
+particles = []
+pressure = 0.0
+work = 0.0
+box_length = BOX_SIZE_0         # zetten zuiger terug
+v_piston = V_PISTON_0
+num_steps = int(BOX_SIZE_0/(-2*v_piston*DT))+1
+create_particles(particles)     # resetten deeltjes 
+
+
+volumes = np.zeros(num_steps)
+temperatures = np.zeros(num_steps)
+work_array = np.zeros(num_steps)
+boundaries = np.zeros(num_steps)
+
+for i in range(num_steps):
+    take_time_step(particles)
+    volumes[i] = box_length * box_height
+    temperatures[i] = temperature(particles)
+    work_array[i] = work
+    boundaries[i] = boundary
+
+plt.figure()
+plt.plot(boundaries, temperatures, 'r-', label="temperaturen bij V_piston = 1 unit")
+
+boundary = 0
+particles = []
+create_particles(particles)
+v_piston = 2*V_PISTON_0
+num_steps = int(BOX_SIZE_0/(-2*v_piston*DT))+1
+
+volumes = np.zeros(num_steps)
+temperatures = np.zeros(num_steps)
+work_array = np.zeros(num_steps)
+boundaries = np.zeros(num_steps)
+
+for i in range(num_steps):
+    take_time_step(particles)
+    volumes[i] = box_length * box_height
+    temperatures[i] = temperature(particles)
+    work_array[i] = work
+    boundaries[i] = boundary
+
+plt.plot(boundaries, temperatures, 'b-', label="temperaturen bij V_piston = 2 unit")
+
+boundary = 0
+particles = []
+create_particles(particles)
+v_piston = 3*V_PISTON_0
+num_steps = int(BOX_SIZE_0/(-2*v_piston*DT))+1
+
+volumes = np.zeros(num_steps)
+temperatures = np.zeros(num_steps)
+work_array = np.zeros(num_steps)
+boundaries = np.zeros(num_steps)
+
+for i in range(num_steps):
+    take_time_step(particles)
+    volumes[i] = box_length * box_height
+    temperatures[i] = temperature(particles)
+    work_array[i] = work
+    boundaries[i] = boundary
+
+plt.plot(boundaries, temperatures, 'g-', label="temperaturen bij V_piston = 3 unit")
+
+boundary = 0
+particles = []
+create_particles(particles)
+v_piston = 4*V_PISTON_0
+num_steps = int(BOX_SIZE_0/(-2*v_piston*DT))+1
+
+volumes = np.zeros(num_steps)
+temperatures = np.zeros(num_steps)
+work_array = np.zeros(num_steps)
+boundaries = np.zeros(num_steps)
+
+for i in range(num_steps):
+    take_time_step(particles)
+    volumes[i] = box_length * box_height
+    temperatures[i] = temperature(particles)
+    work_array[i] = work
+    boundaries[i] = boundary
+
+plt.plot(boundaries, temperatures, 'k-', label="temperaturen bij V_piston = 4 unit")
+
+plt.xlabel("Verplaatsing piston (nm)")
+plt.ylabel("Temperatuur (K)")
+plt.legend()
+plt.show()
+
+
+```
+
+We zien dat de functie bij elke snelheid dezelfde trend volgt, maar hoe hoger de snelheid van de piston is, des te verder schuift de lijn naar links toe op de trend en kom je uit bij steeds hogere en hogere temperaturen. Dit is microscopisch goed te verklaren omdat de deeltjes naarmate de snelheid van de piston hoger wordt een steeds grotere impulsverandering ontvangen bij het botsen met de piston, dit zorgt voor een steeds grotere snelheid van de deeltjes waardoor de temperatuur van de deeltjes toe zal nemen en de kinetische energie van de deeltjes exponentieel groter zal worden.
+
+Macroscopisch gezien
+
+```python
 
 ```
