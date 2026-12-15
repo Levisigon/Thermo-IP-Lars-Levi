@@ -187,8 +187,11 @@ particles = []
 volumes = np.zeros(stepcount, dtype=float)
 pressures = np.zeros(stepcount, dtype=float)
 temperatures = np.zeros(stepcount, dtype=float)
+int_energy = np.zeros(stepcount, dtype=float)
 # times = np.linspace(1, 100, 100)
 
+f = 2
+k = 1.380649e-23
 pressure = 0.0
 work = 0.0
 box_height = BOX_SIZE_0
@@ -200,6 +203,7 @@ for i in range(stepcount):
     volumes[i] = box_length * box_height
     pressures[i] = pressure * 28 * 1.7E-27 * 1E24
     temperatures[i] = temperature(particles)
+    int_energy[i] = temperatures[i]*len(particles)*f*k/2
 
 fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12, 3))
 ax1.set_xlabel('Volume')
@@ -258,18 +262,25 @@ Doe dit voor beide wanden.
 def top_down_collision(particle: ParticleClass) -> None:
     """ verzorgen van botsingen met wand boven en onder, die als thermostaat kunnen werken """
     global box_height, set_temp, impulse_outward, heat
+    v_oud = particle.v[1]
     if particle.r[1] > box_height/2 - particle.R:
         v_voor = particle.v
         kin_voor = particle.kin_energy
         particle.r[1] = box_height/2 - particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
+        if set_temp >= 0:
+            particle.v = np.sqrt(set_temp/temperatures[i-1])*particle.v
+        impulse_outward += abs(particle.m*(particle.v[1]-v_oud))
+        heat += (particle.kin_energy - kin_voor) *1e6
     elif particle.r[1] < -box_height/2 + particle.R:
         v_voor = particle.v
         kin_voor = particle.kin_energy
         particle.r[1] = -box_height/2 + particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
+        if set_temp>= 0:
+            particle.v = np.sqrt(set_temp/temperatures[i-1])*particle.v
+        impulse_outward += abs(particle.m*(particle.v[1]-v_oud))
+        heat += (particle.kin_energy - kin_voor) *1e6
 ```
 
 Met deze nieuwe definitie van de functies, draaien we een simulatie waarin we zowel de temperatuur als de druk plotten als functie van het volume.
@@ -292,10 +303,13 @@ pressures = np.zeros(N_steps, dtype=float)
 temperatures = np.zeros(N_steps, dtype=float)
 heats = np.zeros(N_steps, dtype=float)
 works = np.zeros(N_steps, dtype=float)
+int_energy = np.zeros(N_steps, dtype=float)
 
 pressure = 0.0
 work = 0.0
 heat = 0.0
+f = 2
+k = 1.380649e-23
 box_height = BOX_SIZE_0
 box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = V_PISTON_0
@@ -307,6 +321,7 @@ for i in range(N_steps):
     volumes[i] = box_length * box_height
     pressures[i] = pressure
     temperatures[i] = temperature(particles)
+    int_energy[i] = temperatures[i]*len(particles)*f*k/2
     heats[i] = heat
     works[i] = work
     if i%500==0:
@@ -379,11 +394,34 @@ print(a_init)
 ```
 
 ```python tags=["NB6_9"]
+from scipy.optimize import curve_fit
+
 def power_law(vol, a, b, n):
     return a * (vol-b)**n    
 
-### YOUR CODE HERE ###
+p0 = np.mean(pressures[100:110])
+p1 = np.mean(pressures[-10:])
+V0 = np.mean(volumes[100:110])
+V1 = np.mean(volumes[-10:])
 
+n_init = -np.log(p0/p1) / np.log(V0/V1)
+a_init = p0 * V0**(n_init)
+print(n_init)
+print(a_init)
+
+val,cov = curve_fit(power_law,  volumes, pressures, p0=[a_init,0,-n_init])
+print(val)
+
+
+x_test = np.linspace(np.min(volumes), np.max(volumes), 6000)
+
+plt.figure()
+plt.plot(volumes, pressures, 'r-', label ="resultaat simulatie")
+plt.plot(x_test, power_law(x_test, *val), 'k-', label="curve_fit")
+plt.xlabel("Volume")
+plt.ylabel("Pressure")
+plt.legend()
+plt.show()
 ```
 
 Als alles klopt, zie je dat de exponent van dit $(P,V)$-diagram heel dicht in de buurt zit van het gedrag dat je verwacht. Als je goed kijkt zie je dat de temperatuur voor kleinere volumes een steeds grotere afwijking vertoont. 
@@ -394,7 +432,7 @@ Als je ervan uit kan gaan dat de afvoer van warmte evenredig is met het verschil
 ```
 
 ```{solution} ex-thermostat-06
-### YOUR CODE HERE ###
+Bij een kleiner volume neemt de druk hierdoor toe. Een hogere druk betekent dat de zuigers een hogere arbeid verrichten aangezien die op constante snelheid blijven bewegen. Een hogere hoeveelheid van geleverde arbeid, deze arbeid nemen de deeltjes op. Doordat de deeltjes arbeid opnemen gaat de temperatuur van de deeltjes toenemen.
 ```
 
 
@@ -409,9 +447,19 @@ Om het jezelf makkelijker te maken kun je de verschillende grootheden onafhankel
 ```
 
 ```python tags=["NB6_10"]
+total_energy = works+heats+int_energy
+
 plt.figure()
 plt.xlabel('Volume [nm$^{2}$]')
 plt.ylabel('Energy [J]')
+plt.plot(volumes, works, 'r-', label="works")
+plt.plot(volumes, heats, 'b-', label="heats")
+plt.plot(volumes, int_energy, 'g-', label="int_energy")
+plt.plot(volumes, total_energy, 'y-', label="total energy")
+plt.legend()
+plt.show()
+        
+
 
 # maak de juiste combinatie van `temperatures`, `works`, en `heats` die contstant is. Let daarbij netjes op de eenheden. 
 # plot deze combinatie als functie van de `volumes`.
