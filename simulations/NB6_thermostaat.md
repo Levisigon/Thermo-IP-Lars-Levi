@@ -94,6 +94,17 @@ def particle_collision(p1: ParticleClass, p2: ParticleClass):
     # Botsing oplossen volgens elastische botsing in 2D
     p1.v -= 2 * m2 / (m1 + m2) * dot_product / distance_squared * delta_r
     p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
+
+def create_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes  in lijst """
+    global box_length, box_height
+    particles.clear()
+    for _ in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
+        x = np.random.uniform(-box_length/2 + RADIUS, box_length/2 - RADIUS)
+        y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
+        particles.append(ParticleClass(m=4.65e-26 , v=[vx, vy], r=[x, y], R=RADIUS)) #zorgt voor massa van 4.65e-26 kg bij een deeltje met massa 1 (dat is de massa van één N2 deeltje)
 ```
 
 Voor de botsingen met de wanden moeten we nu de functies gebruiken zoals je die in notebook 5 hebt ontwikkeld.
@@ -114,14 +125,19 @@ def top_down_collision(particle: ParticleClass):
 def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward, work
+    v_oud = particle.v[0]
     if particle.r[0] > box_length/2 - particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
-    elif particle.r[0] < -box_length/2 + particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        particle.v[0] = -particle.v[0]+2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
+        work += v_piston*1e3 * particle.m*(particle.v[0]-v_oud) *1e3   #1e3 bij alle snelheden om SI-eenheden te verkrijgen
 
-    return temp
+    elif particle.r[0] - particle.R < -box_length / 2:
+        particle.r[0] = -box_length/2 + particle.R
+        particle.v[0] = -particle.v[0]-2*v_piston
+        impulse_outward += abs(particle.m*(particle.v[0]-v_oud))
+        work += -v_piston*1e3 * particle.m*(particle.v[0]-v_oud) *1e3  #1e3 bij alle snelheden om SI-eenheden te verkrijgen
+
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -149,6 +165,16 @@ def take_time_step(particles):
     handle_collisions(particles)
     handle_walls(particles)  
 
+def temperature(particles) -> float:
+    temp_total = 0.0 
+    f = 2
+    k = 1.380649e-23
+    for particle in particles:
+        m = particle.m
+        v = np.sqrt(particle.v[0]**2+particle.v[1]**2)
+        temp_total += m*(v*10**3)**2/(f*k)    #v moeten we vermenigvuldigen aangezien v in nm/ps staat en we moeten m/s hebben voor een juiste berekening
+        temp = temp_total/len(particles)
+    return temp
 ```
 
 ## Test code
