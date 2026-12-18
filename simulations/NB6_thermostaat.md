@@ -488,5 +488,79 @@ Als we die temperaturen verschillend maken, kunnen we kijken naar de thermische 
 ```
 
 ```python tags=["NB6_11"]
+N = 4*N
+particles = []
+N_steps = 5000
+volumes = np.zeros(N_steps, dtype=float)
+pressures = np.zeros(N_steps, dtype=float)
+temperatures = np.zeros(N_steps, dtype=float)
+heats_boven = np.zeros(N_steps, dtype=float)
+heats_onder = np.zeros(N_steps, dtype=float)
+works = np.zeros(N_steps, dtype=float)
+int_energy = np.zeros(N_steps, dtype=float)
+
+def top_down_collision(particle: ParticleClass) -> None:
+    """ verzorgen van botsingen met wand boven en onder, die als thermostaat kunnen werken """
+    global box_height, set_temp, impulse_outward, heat, heat_boven, heat_onder
+    v_oud = particle.v[1]
+    set_temp_boven = 1.5 * set_temp
+    set_temp_onder = 0.5 * set_temp
+    if particle.r[1] > box_height/2 - particle.R:
+        v_voor = particle.v
+        kin_voor = particle.kin_energy
+        particle.r[1] = box_height/2 - particle.R
+        particle.v[1] *= -1
+        if set_temp_boven >= 0:
+            particle.v = np.sqrt(set_temp_boven/temperatures[i-1])*particle.v
+        impulse_outward += abs(particle.m*(particle.v[1]-v_oud))
+        heat_boven += (particle.kin_energy - kin_voor) *1e6
+    elif particle.r[1] < -box_height/2 + particle.R:
+        v_voor = particle.v
+        kin_voor = particle.kin_energy
+        particle.r[1] = -box_height/2 + particle.R
+        particle.v[1] *= -1
+        if set_temp_onder>= 0:
+            particle.v = np.sqrt(set_temp_onder/temperatures[i-1])*particle.v
+        impulse_outward += abs(particle.m*(particle.v[1]-v_oud))
+        heat_onder += (particle.kin_energy - kin_voor) *1e6
+        
+pressure = 0.0
+work = 0.0
+heat_boven = 0.0
+heat_onder = 0.0
+f = 2
+k = 1.380649e-23
+box_height = BOX_SIZE_0 * 4
+box_length = BOX_SIZE_0         # zetten zuiger terug
+v_piston = 0
+create_particles(particles)     # resetten deeltjes 
+set_temp = temperature(particles)
+
+for i in range(N_steps):
+    take_time_step(particles)
+    volumes[i] = box_length * box_height
+    pressures[i] = pressure
+    temperatures[i] = temperature(particles)
+    int_energy[i] = temperatures[i]*len(particles)*f*k/2
+    heats_boven[i] = heat_boven
+    heats_onder[i] = heat_onder
+    works[i] = work
+    if i%500==0:
+        print(i)
+
+times = np.arange(N_steps) * DT
+
+plt.figure()
+plt.plot(times, heats_boven, label="Bovenwand")
+plt.plot(times, heats_onder, label="Onderwand")
+plt.xlabel("$T$ (ps)")
+plt.ylabel("$Q$ (J)")
+plt.legend()
+plt.show()
+
+
+```
+
+```python
 
 ```
